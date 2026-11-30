@@ -28,5 +28,8 @@ urlpatterns = [
     path('api/', include('pages.urls')),
 ]
 
-if settings.DEBUG:
+import os
+
+# Local development, or a server with a persistent disk (SERVE_MEDIA=1). With S3/R2 storage files are served by the bucket.
+if settings.DEBUG or os.environ.get("SERVE_MEDIA") == "1":
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

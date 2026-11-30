@@ -26,11 +26,18 @@ class PagePublicSerializer(serializers.ModelSerializer):
     videos = VideoSerializer(many=True, read_only=True)
     has_password = serializers.SerializerMethodField()
     features = serializers.SerializerMethodField()
+    music_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Page
         fields = ["slug", "partner_one", "partner_two", "occasion", "event_date",
-                  "tier", "features", "config", "photos", "videos", "has_password"]
+                  "tier", "features", "config", "photos", "videos", "music_url", "has_password"]
+
+    def get_music_url(self, obj):
+        if not obj.music_file:
+            return ""
+        request = self.context.get("request")
+        return request.build_absolute_uri(obj.music_file.url) if request else obj.music_file.url
 
     def get_has_password(self, obj):
         return bool(obj.password_hash)

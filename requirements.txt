@@ -3,3 +3,9 @@ django-cors-headers==4.9.0
 djangorestframework==3.18.3
 pillow==13.0.0
 python-dotenv==1.2.4
+# production
+gunicorn==23.0.0
+psycopg[binary]==3.2.9
+dj-database-url==3.0.1
+whitenoise==6.9.0
+django-storages[s3]==1.14.6

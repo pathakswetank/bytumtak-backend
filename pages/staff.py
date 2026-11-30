@@ -153,6 +153,7 @@ def _editor_payload(page, request):
         "slug": page.slug, "partner_one": page.partner_one, "partner_two": page.partner_two, "occasion": page.occasion,
         "event_date": page.event_date, "tier": page.tier, "config": page.config, "has_password": bool(page.password_hash),
         "is_published": page.is_published, "preview_token": page.preview_token, "order_reference": ref,
+        "music_url": request.build_absolute_uri(page.music_file.url) if page.music_file else "",
         "updated_at": page.updated_at,
         "photos": [_media_item(request, "photos", p) for p in page.photos.all()],
         "videos": [_media_item(request, "videos", v) for v in page.videos.all()],
@@ -252,3 +253,43 @@ class MediaOrderView(StaffView):
                 items[i].order = pos
                 items[i].save(update_fields=["order"])
         return Response({"ok": True})
+
+
+MAX_AUDIO_MB = 15
+
+
+def _audio_ext(head):
+    """Identify an audio file by its signature (never by the client's filename or content type)."""
+    if head[:3] == b"ID3" or (len(head) > 1 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0):
+        return "mp3"
+    if head[4:8] == b"ftyp":
+        return "m4a"
+    if head[:4] == b"OggS":
+        return "ogg"
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return "wav"
+    return None
+
+
+class MusicView(StaffView):
+    """The customer's own song, uploaded by staff (the file must be licensed for this use)."""
+    def post(self, request, slug):
+        page = get_object_or_404(Page, slug=slug)
+        upload = request.FILES.get("file")
+        if not upload:
+            return Response({"detail": "No file provided."}, status=status.HTTP_400_BAD_REQUEST)
+        if upload.size > MAX_AUDIO_MB * 1024 * 1024:
+            return Response({"detail": f"Audio is larger than {MAX_AUDIO_MB} MB."}, status=status.HTTP_400_BAD_REQUEST)
+        ext = _audio_ext(upload.read(12)); upload.seek(0)
+        if not ext:
+            return Response({"detail": "Please upload an MP3, M4A, OGG or WAV file."}, status=status.HTTP_400_BAD_REQUEST)
+        if page.music_file:
+            page.music_file.delete(save=False)
+        page.music_file.save(f"song.{ext}", upload, save=True)
+        return Response(_editor_payload(page, request))
+
+    def delete(self, request, slug):
+        page = get_object_or_404(Page, slug=slug)
+        if page.music_file:
+            page.music_file.delete(save=True)
+        return Response(_editor_payload(page, request))

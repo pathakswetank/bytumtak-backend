@@ -11,6 +11,7 @@ urlpatterns = [
     path("staff/orders/<str:reference>/create-page/", staff.CreatePageView.as_view()),
     path("staff/pages/<slug:slug>/publish/", staff.PublishView.as_view()),
     path("staff/pages/<slug:slug>/", staff.PageEditView.as_view()),
+    path("staff/pages/<slug:slug>/music/", staff.MusicView.as_view()),
     path("staff/pages/<slug:slug>/preview-link/", staff.PreviewLinkView.as_view()),
     path("staff/pages/<slug:slug>/media/<str:kind>/", staff.MediaUploadView.as_view()),
     path("staff/pages/<slug:slug>/media/<str:kind>/order/", staff.MediaOrderView.as_view()),

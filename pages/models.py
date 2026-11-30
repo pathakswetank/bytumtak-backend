@@ -10,6 +10,12 @@ from django.utils.text import slugify
 
 ALLOWED_IMAGE_EXTS = {"jpg", "png", "webp"}
 ALLOWED_VIDEO_EXTS = {"mp4", "mov", "webm"}
+ALLOWED_AUDIO_EXTS = {"mp3", "m4a", "ogg", "wav"}
+
+
+def page_music_path(instance, filename):
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "mp3"
+    return f"pages/{instance.slug}/music-{uuid.uuid4().hex}.{ext if ext in ALLOWED_AUDIO_EXTS else 'mp3'}"
 
 
 def photo_path(instance, filename):
@@ -44,6 +50,8 @@ class Page(models.Model):
     password_hash = models.CharField(max_length=128, blank=True)
     # Secret that lets the creator edit without an account (shown once at creation).
     edit_token = models.CharField(max_length=64, editable=False, unique=True)
+    # The customer's own song (an uploaded, licensed file). The built-in moods are generated in the browser instead.
+    music_file = models.FileField(upload_to=page_music_path, blank=True)
     # Lets the customer open an unpublished page to approve it. Created and revoked by staff.
     preview_token = models.CharField(max_length=40, blank=True, editable=False)
     is_paid = models.BooleanField(default=False)
@@ -218,3 +226,9 @@ class PageVideo(models.Model):
 def delete_video_file(sender, instance, **kwargs):
     if instance.file:
         instance.file.delete(save=False)
+
+
+@receiver(post_delete, sender=Page)
+def delete_page_music(sender, instance, **kwargs):
+    if instance.music_file:
+        instance.music_file.delete(save=False)

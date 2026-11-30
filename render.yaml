@@ -1,0 +1,23 @@
+# Render Blueprint: New > Blueprint, pick this repository. Free plan sleeps after 15 minutes without traffic.
+services:
+  - type: web
+    name: bytumtak-backend
+    runtime: python
+    plan: free
+    region: virginia            # close to the Neon database (us-east-1)
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL          # the Neon connection string
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS   # your Netlify site, e.g. https://bytumtak.netlify.app
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS   # same value
+        sync: false

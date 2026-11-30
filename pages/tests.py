@@ -364,3 +364,21 @@ class PageEditorApiTests(APITestCase):
         self.assertEqual(public(HTTP_X_PREVIEW_TOKEN="wrong"), 404)
         self.client.post(f"{self.url}preview-link/", {"revoke": True}, format="json", **self.h)
         self.assertEqual(public(HTTP_X_PREVIEW_TOKEN=tok), 404)
+
+    def test_music_upload_validation_and_public_url(self):
+        url = f"{self.url}music/"
+        mp3 = SimpleUploadedFile("s.mp3", b"ID3\x03\x00\x00\x00\x00\x00\x00" + b"\0" * 64, content_type="audio/mpeg")
+        bad = SimpleUploadedFile("s.mp3", b"<script>alert(1)</script>", content_type="audio/mpeg")
+        self.assertEqual(self.client.post(url, {"file": mp3}, format="multipart").status_code, 401)       # staff only
+        self.assertEqual(self.client.post(url, {"file": bad}, format="multipart", **self.h).status_code, 400)
+        self.assertEqual(self.client.post(url, {}, format="multipart", **self.h).status_code, 400)
+        mp3.seek(0)
+        r = self.client.post(url, {"file": mp3}, format="multipart", **self.h)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()["music_url"].endswith(".mp3"))
+        self.client.patch(self.url, {"is_published": True}, format="json", **self.h)
+        public = self.client.get(f"/api/pages/{self.slug}/").json()
+        self.assertTrue(public["music_url"].endswith(".mp3"))
+        r = self.client.delete(url, **self.h)
+        self.assertEqual(r.json()["music_url"], "")
+        self.assertEqual(self.client.get(f"/api/pages/{self.slug}/").json()["music_url"], "")
